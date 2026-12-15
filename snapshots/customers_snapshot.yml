@@ -1,0 +1,29 @@
+version: 2
+
+snapshots:
+  - name: customers_snapshot
+    description: >
+      Tracks historical changes to customer city, state and email
+      using dbt snapshots and SCD Type 2.
+
+    columns:
+      - name: customer_id
+        description: Unique customer identifier.
+
+      - name: city
+        description: Customer city for this historical version.
+
+      - name: state
+        description: Customer state for this historical version.
+
+      - name: email
+        description: Customer email for this historical version.
+
+      - name: dbt_valid_from
+        description: Timestamp when this version became valid.
+
+      - name: dbt_valid_to
+        description: Timestamp when this version expired. NULL indicates current version.
+
+      - name: dbt_scd_id
+        description: Unique identifier for the snapshot version.

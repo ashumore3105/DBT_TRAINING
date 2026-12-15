@@ -1,0 +1,5 @@
+
+status,status_description,is_revenue_eligible
+completed,Order successfully completed,TRUE
+returned,Order returned by customer,FALSE
+cancelled,Order cancelled,FALSE

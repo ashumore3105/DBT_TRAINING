@@ -1,0 +1,346 @@
+
+version: 2
+
+models:
+
+  # -------------------------
+  # STAGING MODELS
+  # -------------------------
+
+  - name: stg_customers
+    description: >
+      Cleans and standardizes customer records from the raw customers table.
+      Standardizes names, email addresses, city and state.
+    columns:
+      - name: customer_id
+        description: Unique identifier for each customer.
+      - name: first_name
+        description: Customer first name.
+      - name: last_name
+        description: Customer last name.
+      - name: email
+        description: Standardized customer email address.
+      - name: signup_date
+        description: Date when the customer registered.
+      - name: city
+        description: Customer city.
+      - name: state
+        description: Customer state.
+
+  - name: stg_products
+    description: >
+      Cleans and standardizes product information from the raw products table.
+    columns:
+      - name: product_id
+        description: Unique product identifier.
+      - name: product_name
+        description: Standardized product name.
+      - name: category
+        description: Product category.
+      - name: price
+        description: Product selling price.
+
+  - name: stg_orders
+    description: >
+      Cleans and standardizes order records, including order status and dates.
+    columns:
+      - name: order_id
+        description: Unique order identifier.
+      - name: customer_id
+        description: Customer who placed the order.
+      - name: order_date
+        description: Date when the order was placed.
+      - name: status
+        description: Standardized order status.
+
+  - name: stg_order_items
+    description: >
+      Standardizes individual product line items belonging to customer orders.
+    columns:
+      - name: order_item_id
+        description: Unique identifier for an order line item.
+      - name: order_id
+        description: Associated order identifier.
+      - name: product_id
+        description: Product included in the order.
+      - name: quantity
+        description: Number of product units ordered.
+      - name: item_price
+        description: Price per product unit.
+
+  - name: stg_payments
+    description: >
+      Cleans and standardizes customer payment transactions.
+    columns:
+      - name: payment_id
+        description: Unique payment identifier.
+      - name: order_id
+        description: Order associated with the payment.
+      - name: payment_method
+        description: Payment method used by the customer.
+      - name: amount
+        description: Payment transaction amount.
+      - name: payment_date
+        description: Date when the payment was made.
+
+  # -------------------------
+  # INTERMEDIATE MODELS
+  # -------------------------
+
+  - name: int_order_details
+    description: >
+      Combines orders, customers, products and order items.
+      Grain is one row per order item.
+    columns:
+      - name: order_id
+        description: Unique order identifier.
+      - name: order_date
+        description: Order placement date.
+      - name: customer_id
+        description: Customer identifier.
+      - name: customer_name
+        description: Full customer name.
+      - name: product_id
+        description: Product identifier.
+      - name: product_name
+        description: Product name.
+      - name: quantity
+        description: Quantity of the product ordered.
+      - name: item_price
+        description: Price per unit.
+      - name: order_amount
+        description: Calculated line amount, quantity multiplied by item price.
+
+  - name: int_customer_orders
+    description: >
+      Aggregates completed order activity for each customer.
+      Grain is one row per customer with completed orders.
+    columns:
+      - name: customer_id
+        description: Customer identifier.
+      - name: customer_name
+        description: Full customer name.
+      - name: total_orders
+        description: Number of completed orders.
+      - name: total_spent
+        description: Total completed order revenue for the customer.
+      - name: avg_order_value
+        description: Average completed order value.
+
+  # -------------------------
+  # DIMENSIONS
+  # -------------------------
+
+  - name: dim_customers
+    description: >
+      Customer dimension containing customer attributes and surrogate keys.
+    columns:
+      - name: customer_key
+        description: Surrogate key for the customer dimension.
+      - name: customer_id
+        description: Original customer identifier.
+      - name: customer_name
+        description: Full customer name.
+      - name: email
+        description: Customer email address.
+      - name: city
+        description: Customer city.
+      - name: state
+        description: Customer state.
+      - name: signup_date
+        description: Customer registration date.
+
+  - name: dim_products
+    description: >
+      Product dimension containing product names, categories and prices.
+    columns:
+      - name: product_key
+        description: Surrogate key for the product dimension.
+      - name: product_id
+        description: Original product identifier.
+      - name: product_name
+        description: Product name.
+      - name: category
+        description: Product category.
+      - name: price
+        description: Product selling price.
+
+  - name: dim_date
+    description: >
+      Calendar dimension containing date attributes for reporting and analytics.
+    columns:
+      - name: date_key
+        description: Integer date key in YYYYMMDD format.
+      - name: full_date
+        description: Actual calendar date.
+      - name: day
+        description: Day of the month.
+      - name: month
+        description: Month number.
+      - name: month_name
+        description: Month name.
+      - name: quarter
+        description: Calendar quarter.
+      - name: year
+        description: Calendar year.
+      - name: day_of_week
+        description: ISO day of week.
+      - name: day_name
+        description: Name of the weekday.
+      - name: is_weekend
+        description: Indicates whether the date is a weekend.
+
+  # -------------------------
+  # FACT TABLES
+  # -------------------------
+
+  - name: fct_orders
+    description: >
+      Order-level fact table containing customer, date and payment metrics.
+      Grain is one row per order.
+    columns:
+      - name: order_id
+        description: Unique order identifier.
+      - name: customer_key
+        description: Foreign key referencing dim_customers.
+      - name: date_key
+        description: Foreign key referencing dim_date.
+      - name: order_date
+        description: Order placement date.
+      - name: status
+        description: Current order status.
+      - name: order_amount
+        description: Total order item amount.
+      - name: total_items
+        description: Total product units in the order.
+      - name: payment_amount
+        description: Total payment amount associated with the order.
+
+  - name: fct_sales
+    description: >
+      Sales fact table containing individual order item transactions.
+      Grain is one row per order item.
+    columns:
+      - name: sales_key
+        description: Surrogate key for the sales record.
+      - name: order_item_id
+        description: Unique order item identifier.
+      - name: order_id
+        description: Associated order identifier.
+      - name: customer_key
+        description: Foreign key referencing dim_customers.
+      - name: product_key
+        description: Foreign key referencing dim_products.
+      - name: date_key
+        description: Foreign key referencing dim_date.
+      - name: order_date
+        description: Order placement date.
+      - name: status
+        description: Order status.
+      - name: quantity
+        description: Number of units sold.
+      - name: item_price
+        description: Price per unit.
+      - name: sales_amount
+        description: Calculated sales amount.
+
+  - name: fct_sales_incremental
+    description: >
+      Incrementally materialized sales fact table.
+      Loads new and reprocessed sales records from fct_sales.
+    columns:
+      - name: sales_key
+        description: Unique sales record key.
+      - name: order_item_id
+        description: Order item identifier.
+      - name: order_id
+        description: Order identifier.
+      - name: customer_key
+        description: Customer dimension key.
+      - name: product_key
+        description: Product dimension key.
+      - name: date_key
+        description: Date dimension key.
+      - name: order_date
+        description: Order placement date.
+      - name: status
+        description: Order status.
+      - name: quantity
+        description: Product quantity.
+      - name: item_price
+        description: Unit selling price.
+      - name: sales_amount
+        description: Total line item sales amount.
+
+  # -------------------------
+  # CUSTOMER AND SALES KPIs
+  # -------------------------
+
+  - name: mart_customer_kpis
+    description: >
+      Customer-level KPIs including total orders, active customers,
+      repeat customers and historical customer lifetime revenue.
+    columns:
+      - name: customer_id
+        description: Customer identifier.
+      - name: total_orders
+        description: Number of completed orders.
+      - name: is_active_customer
+        description: Indicates whether the customer has completed at least one order.
+      - name: is_repeat_customer
+        description: Indicates whether the customer has more than one completed order.
+      - name: customer_lifetime_value
+        description: Historical completed revenue for the customer.
+
+  - name: mart_sales_kpis
+    description: >
+      Monthly sales KPIs including revenue, completed orders
+      and average order value.
+    columns:
+      - name: year
+        description: Calendar year.
+      - name: month
+        description: Calendar month number.
+      - name: month_name
+        description: Calendar month name.
+      - name: total_orders
+        description: Number of completed orders.
+      - name: revenue
+        description: Total completed sales revenue.
+      - name: average_order_value
+        description: Revenue divided by completed order count.
+
+  - name: mart_product_kpis
+    description: >
+      Product-level performance metrics including quantity sold,
+      product revenue, category revenue and best-selling rank.
+    columns:
+      - name: product_id
+        description: Product identifier.
+      - name: product_name
+        description: Product name.
+      - name: category
+        description: Product category.
+      - name: total_quantity_sold
+        description: Total units sold in completed orders.
+      - name: product_revenue
+        description: Total completed sales revenue for the product.
+      - name: category_revenue
+        description: Total completed revenue for the product category.
+      - name: best_selling_rank
+        description: Product rank based on quantity sold.
+
+  - name: mart_category_kpis
+    description: >
+      Monthly category-level revenue and month-over-month category growth.
+    columns:
+      - name: category
+        description: Product category.
+      - name: month_start
+        description: First date of the reporting month.
+      - name: current_revenue
+        description: Completed sales revenue for the category and month.
+      - name: previous_month_revenue
+        description: Revenue from the preceding calendar month.
+      - name: revenue_growth_pct
+        description: Month-over-month category revenue growth percentage.

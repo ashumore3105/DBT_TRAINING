@@ -1,0 +1,168 @@
+
+version: 2
+
+models:
+
+  # -------------------------
+  # 1. CUSTOMERS
+  # -------------------------
+  - name: stg_customers
+    description: "Cleaned and standardized customer data."
+
+    columns:
+      - name: customer_id
+        description: "Unique identifier for each customer."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: email
+        data_tests:
+          - not_null
+          - unique
+
+      - name: first_name
+        data_tests:
+          - not_null
+
+      - name: signup_date
+        data_tests:
+          - not_null
+
+
+  # -------------------------
+  # 2. PRODUCTS
+  # -------------------------
+  - name: stg_products
+    description: "Cleaned and standardized product data."
+
+    columns:
+      - name: product_id
+        data_tests:
+          - unique
+          - not_null
+
+      - name: product_name
+        data_tests:
+          - not_null
+
+      - name: category
+        data_tests:
+          - not_null
+
+      - name: price
+        data_tests:
+          - not_null
+
+
+  # -------------------------
+  # 3. ORDERS
+  # -------------------------
+  - name: stg_orders
+    description: "Cleaned and standardized order data."
+
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+
+      - name: order_date
+        data_tests:
+          - not_null
+
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - completed
+                  - returned
+                  - cancelled
+
+
+  # -------------------------
+  # 4. ORDER_ITEMS
+  # -------------------------
+  - name: stg_order_items
+    description: "Cleaned and standardized order item data."
+
+    columns:
+      - name: order_item_id
+        data_tests:
+          - unique
+          - not_null
+
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_id
+
+      - name: quantity
+        data_tests:
+          - not_null
+
+      - name: item_price
+        data_tests:
+          - not_null
+
+
+  # -------------------------
+  # 5. PAYMENTS
+  # -------------------------
+  - name: stg_payments
+    description: "Cleaned and standardized payment data."
+
+    columns:
+      - name: payment_id
+        data_tests:
+          - unique
+          - not_null
+
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+
+      - name: payment_method
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - credit card
+                  - debit card
+                  - upi
+                  - net banking
+                  - cash
+
+      - name: amount
+        data_tests:
+          - not_null
+
+      - name: payment_date
+        data_tests:
+          - not_null

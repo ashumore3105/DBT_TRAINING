@@ -1,0 +1,26 @@
+
+version: 2
+
+sources:
+  - name: raw
+    database: DBT_PROJECT
+    schema: RAW
+    description: >
+      Raw source tables containing customer, product, order,
+      order item and payment data.
+
+    tables:
+      - name: customers
+        description: Raw customer registration and contact information.
+
+      - name: products
+        description: Raw product catalog data.
+
+      - name: orders
+        description: Raw customer order transactions.
+
+      - name: order_items
+        description: Raw product line items associated with orders.
+
+      - name: payments
+        description: Raw customer payment transactions.

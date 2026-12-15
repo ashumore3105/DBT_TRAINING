@@ -1,36 +1,147 @@
 
-# Name your project! Project names should contain only lowercase characters
-# and underscores. A good package name should reflect your organization's
-# name or the intended use of these models
-name: 'dbt_training'
+# ============================================================
+# PROJECT CONFIGURATION
+# ============================================================
+
+name: 'dbt_project'
 version: '1.0.0'
+config-version: 2
 
-# This setting configures which "profile" dbt uses for this project.
-profile: 'dbt_training'
+profile: 'dbt_project'
 
-# These configurations specify where dbt should look for different types of files.
-# The `model-paths` config, for example, states that models in this project can be
-# found in the "models/" directory. You probably won't need to change these!
+# ============================================================
+# PROJECT DIRECTORIES
+# ============================================================
+
 model-paths: ["models"]
 analysis-paths: ["analyses"]
 test-paths: ["tests"]
 seed-paths: ["seeds"]
 macro-paths: ["macros"]
 snapshot-paths: ["snapshots"]
+docs-paths: ["docs"]
 
-clean-targets:         # directories to be removed by `dbt clean`
+# ============================================================
+# CLEAN TARGET DIRECTORIES
+# ============================================================
+
+clean-targets:
   - "target"
   - "dbt_packages"
 
+# ============================================================
+# PROJECT VARIABLES
+# ============================================================
 
-# Configuring models
-# Full documentation: https://docs.getdbt.com/docs/configuring-models
+vars:
+  currency_code: 'INR'
+  currency_symbol: '₹'
+  audit_enabled: true
+  incremental_lookback_days: 3
 
-# In this example config, we tell dbt to build all models in the example/
-# directory as views. These settings can be overridden in the individual model
-# files using the `{{ config(...) }}` macro.
+# ============================================================
+# MODEL CONFIGURATION
+# BRONZE -> SILVER -> GOLD
+# ============================================================
+
 models:
-  dbt_training:
-    # Config indicated by + and applies to all files under models/example/
-    example:
+  dbt_project:
+
+    # --------------------------------------------------------
+    # SILVER LAYER - STAGING
+    # --------------------------------------------------------
+
+    staging:
+      +schema: SILVER
       +materialized: view
+      +tags: ['silver', 'staging']
+      +persist_docs:
+        relation: true
+        columns: true
+
+    # --------------------------------------------------------
+    # SILVER LAYER - INTERMEDIATE
+    # --------------------------------------------------------
+
+    intermediate:
+      +schema: SILVER
+      +materialized: view
+      +tags: ['silver', 'intermediate']
+      +persist_docs:
+        relation: true
+        columns: true
+
+    # --------------------------------------------------------
+    # GOLD LAYER - MART
+    # --------------------------------------------------------
+
+    mart:
+      +schema: GOLD
+      +persist_docs:
+        relation: true
+        columns: true
+
+      # DIMENSION TABLES
+
+      dimensions:
+        +materialized: table
+        +tags: ['gold', 'dimension']
+
+      # FACT TABLES
+
+      facts:
+        +materialized: table
+        +tags: ['gold', 'fact']
+
+      # KPI TABLES
+
+      kpis:
+        +materialized: table
+        +tags: ['gold', 'kpi']
+
+      # DATA QUALITY AUDIT
+
+      audit:
+        +materialized: table
+        +tags: ['gold', 'audit']
+
+# ============================================================
+# SNAPSHOT CONFIGURATION - SCD TYPE 2
+# ============================================================
+
+snapshots:
+  dbt_project:
+    +target_schema: SNAPSHOTS
+    +strategy: check
+    +invalidate_hard_deletes: true
+
+# ============================================================
+# SEED CONFIGURATION
+# ============================================================
+
+seeds:
+  dbt_project:
+    +schema: BRONZE
+    +quote_columns: false
+    order_status_lookup:
+      +column_types:
+        status: varchar(50)
+        status_description: varchar(200)
+        is_revenue_eligible: boolean
+
+# ============================================================
+# DATA TEST CONFIGURATION
+# ============================================================
+
+data_tests:
+  +severity: error
+  +store_failures: true
+
+# ============================================================
+# DOCUMENTATION CONFIGURATION
+# ============================================================
+
+# Persist model and column descriptions in Snowflake.
+# Generate the documentation website with:
+# dbt docs generate
+# dbt docs serve
